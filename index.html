@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>MakoGames</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><meta name="theme-color" content="#7c3aed">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+*{box-sizing:border-box;font-family:'Cairo',sans-serif}body{margin:0;background:#0a0a1a;color:#fff;text-align:center;padding:0 12px 20px}
+header{background:linear-gradient(135deg,#7c3aed,#db2777,#f59e0b);background-size:200% 200%;animation:gm 6s ease infinite;padding:40px 20px 25px;border-radius:0 0 30px 30px}
+@keyframes gm{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.box{background:rgba(255,255,255,.08);backdrop-filter:blur(12px);padding:20px;border-radius:22px;margin:15px auto;max-width:980px}
+button{background:linear-gradient(135deg,#facc15,#f59e0b);border:none;padding:11px 20px;border-radius:50px;font-weight:900;cursor:pointer;margin:4px;color:#000}
+.days{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.day{background:rgba(255,255,255,.1);padding:10px;border-radius:14px;width:66px;font-size:13px}.day.done{background:#22c55e}.day.today{border:2px solid #facc15}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:11px}
+.card{background:#2a2a4a;border-radius:16px;padding:12px;cursor:pointer}.card:hover{transform:translateY(-4px);border:1px solid #a855f7}.card img{width:100%;height:85px;object-fit:cover;border-radius:10px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.shop-item{background:#312e81;padding:15px;border-radius:16px}
+input{padding:12px;border-radius:50px;border:1px solid rgba(255,255,255,.2);width:92%;background:rgba(0,0,0,.3);color:#fff;text-align:center;outline:none}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:99}
+#modalBox{background:#1a1a2e;width:95%;max-width:450px;padding:20px;border-radius:20px;max-height:90vh;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cell{background:#333;height:55px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer}
+canvas{background:#111;border-radius:12px;max-width:100%}
+.topbar{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(10,10,26,.9);border-bottom:1px solid rgba(255,255,255,.1)}
+.badge{background:#22c55e;padding:5px 12px;border-radius:50px;font-size:13px}
+@keyframes zoomIn{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+const firebaseConfig={apiKey:"حط apiKey هنا",authDomain:"حط authDomain هنا",projectId:"حط projectId هنا",appId:"حط appId هنا"};
+try{
+const app=initializeApp(firebaseConfig);const auth=getAuth(app);const provider=new GoogleAuthProvider();
+window.register=async()=>{try{await createUserWithEmailAndPassword(auth,document.getElementById('email').value,document.getElementById('password').value);alert('تم إنشاء حسابك ✅')}catch(e){alert(e.message)}};
+window.login=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById('email').value,document.getElementById('password').value)}catch(e){alert('الإيميل أو الباسورد غلط')}};
+window.loginGoogle=async()=>{try{await signInWithPopup(auth,provider)}catch(e){alert(e.message)}};
+window.logout=()=>signOut(auth);
+onAuthStateChanged(auth,(user)=>{
+ if(user){document.getElementById('authBox').style.display='none';document.getElementById('userBox').style.display='block';document.getElementById('userName').innerText=user.displayName||'معاذ';if(user.photoURL){document.getElementById('userPic').src=user.photoURL;document.getElementById('splashPic').src=user.photoURL;}}
+ else{document.getElementById('authBox').style.display='block';document.getElementById('userBox').style.display='none';}
+});
+}catch(e){console.log('Firebase مش متظبط لسه')}
+</script>
+</head>
+<body>
+
+<!-- شاشة الفتح بصورتك -->
+<div id="splash" style="position:fixed;inset:0;background:linear-gradient(180deg,#0a0a1a,#4c1d95);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<img id="splashPic" src="my-photo.jpg" onerror="this.src='icon.png'" style="width:150px;height:150px;border-radius:50%;border:5px solid #facc15;box-shadow:0 0 40px #facc15;object-fit:cover;animation:zoomIn 1s ease">
+<h1 style="font-size:38px;margin:15px 0 5px">💎 MakoGames</h1><p>أهلاً معاذ 👋</p>
+<div style="width:180px;height:8px;background:rgba(255,255,255,.2);border-radius:20px;overflow:hidden"><div id="loadBar" style="height:100%;width:0%;background:linear-gradient(90deg,#facc15,#ec4899)"></div></div>
+<p style="font-size:13px;opacity:.7">جاري تحميل الألعاب...</p>
+</div>
+
+<div class="topbar"><b>🎮 MakoGames</b><span class="badge">🪙 <span id="coinsTop">100</span></span></div>
+<header><h1>🎮 MakoGames</h1><p>150 لعبة حقيقية | أونلاين | أوفلاين | ألغاز | أطفال | بنات</p></header>
+
+<div class="box" id="authBox">
+<h2>🔐 سجل دخولك</h2>
+<input id="email" type="email" placeholder="الإيميل"><br><br>
+<input id="password" type="password" placeholder="الباسورد"><br><br>
+<button onclick="login()">دخول</button><button onclick="register()">عمل حساب جديد</button><br><br>
+<button onclick="loginGoogle()" style="background:#fff">دخول بجوجل - G Google</button>
+</div>
+
+<div class="box" id="userBox" style="display:none">
+<img id="userPic" src="my-photo.jpg" onerror="this.src='icon.png'" style="width:100px;height:100px;border-radius:50%;border:4px solid gold;object-fit:cover">
+<h3>أهلاً <span id="userName">معاذ</span> 👋</h3><button onclick="logout()">خروج</button>
+</div>
+
+<div class="box">
+<h2>رصيدك: <span id="coins">100</span> 🪙</h2>
+<p>يومك: <span id="dayText">1</span> / 7</p>
+<div class="days" id="days"></div>
+<button onclick="claim()">استلم هدية النهاردة 🎁</button><p id="msg"></p>
+</div>
+
+<div class="box">
+<h2>💳 شحن كوينز</h2>
+<div class="shop">
+<div class="shop-item"><b>500 🪙</b><br>20 جنيه<br><button onclick="buy(500,20)">اشحن</button></div>
+<div class="shop-item"><b>1500 🪙</b><br>50 جنيه<br><button onclick="buy(1500,50)">اشحن</button></div>
+<div class="shop-item"><b>4000 🪙</b><br>100 جنيه<br><button onclick="buy(4000,100)">اشحن</button></div>
+<div class="shop-item"><b>10000 🪙</b><br>200 جنيه<br><button onclick="buy(10000,200)">اشحن VIP</button></div>
+</div>
+</div>
+
+<div class="box" style="max-width:1000px">
+<h2>🔥 كل الألعاب - 150 لعبة حقيقية</h2>
+<input id="search" placeholder="دور على لعبة..." oninput="render()">
+<div style="margin-top:10px">
+<button onclick="setCat('الكل')">الكل 150</button>
+<button onclick="setCat('اونلاين')">🌐 أونلاين</button>
+<button onclick="setCat('اوفلاين')">📴 أوفلاين</button>
+<button onclick="setCat('الغاز')">🧩 ألغاز</button>
+<button onclick="setCat('اطفال')">🧒 أطفال</button>
+<button onclick="setCat('بنات')">🎀 بنات</button>
+</div>
+<div id="games" style="margin-top:12px"></div>
+</div>
+
+<div id="modal"><div id="modalBox"><h2 id="gTitle"></h2><p id="gScore">النقط: 0</p><div id="gArea"></div><br><button onclick="closeModal()">اقفل ❌</button></div></div>
+
+<script>
+// شاشة الفتح
+let p=0;let iv=setInterval(()=>{p+=10;document.getElementById('loadBar').style.width=p+'%';if(p>=100){clearInterval(iv);let s=document.getElementById('splash');s.style.transition='opacity .6s';s.style.opacity='0';setTimeout(()=>s.style.display='none',600);}},180);
+// رصيد وهدايا
+let coins=parseInt(localStorage.getItem('coins')||'100');let lastDay=localStorage.getItem('lastDay')||'';let streak=parseInt(localStorage.getItem('streak')||'0');let rewards=[100,150,200,300,400,500,1000];let today=new Date().toDateString();
+function renderWallet(){document.getElementById('coins').innerText=coins;document.getElementById('coinsTop').innerText=coins;document.getElementById('dayText').innerText=(streak%7)+1;let h='';for(let i=0;i<7;i++){let c='day';if(i<(streak%7))c+=' done';if(i===(streak%7))c+=' today';h+=`<div class="${c}">يوم ${i+1}<br>🪙${rewards[i]}</div>`}document.getElementById('days').innerHTML=h;if(lastDay===today)document.getElementById('msg').innerText='استلمت هدية النهاردة ✅';}
+function claim(){if(lastDay===today){alert('استلمت خلاص');return}let idx=streak%7;coins+=rewards[idx];streak++;lastDay=today;localStorage.setItem('coins',coins);localStorage.setItem('streak',streak);localStorage.setItem('lastDay',lastDay);document.getElementById('msg').innerText=`مبروك كسبت ${rewards[idx]} 🪙`;renderWallet();}
+function buy(a,pr){coins+=a;localStorage.setItem('coins',coins);renderWallet();alert(`تم شحن ${a} كوينز - ${pr} جنيه (تجريبي)`)}
+renderWallet();
+function addScore(n){coins+=n;localStorage.setItem('coins',coins);renderWallet();document.getElementById('gScore').innerText=`رصيدك: ${coins} 🪙`;}
+// 15 محرك × 10 = 150 لعبة حقيقية
+let engines=[
+ {id:'memory',name:'ذاكرة الجواهر',cat:'اوفلاين',emoji:'💎'},
+ {id:'xo',name:'XO',cat:'اونلاين',emoji:'❌'},
+ {id:'numbers',name:'خمن الرقم',cat:'الغاز',emoji:'🔢'},
+ {id:'speed',name:'تحدي السرعة',cat:'اونلاين',emoji:'⚡'},
+ {id:'luck',name:'صندوق الحظ',cat:'اوفلاين',emoji:'🎁'},
+ {id:'snake',name:'الثعبان',cat:'اوفلاين',emoji:'🐍'},
+ {id:'flappy',name:'فلابي',cat:'اوفلاين',emoji:'🐤'},
+ {id:'color',name:'تلوين',cat:'بنات',emoji:'🎨'},
+ {id:'dress',name:'تلبيس',cat:'بنات',emoji:'👗'},
+ {id:'math',name:'مسابقة رياضيات',cat:'اطفال',emoji:'➕'},
+ {id:'catch',name:'امسك الجوهرة',cat:'اطفال',emoji:'💎'},
+ {id:'puzzle',name:'بازل',cat:'الغاز',emoji:'🧩'},
+ {id:'simon',name:'لعبة سيمون',cat:'الغاز',emoji:'🌈'},
+ {id:'mole',name:'اضرب الخلد',cat:'اطفال',emoji:'🐹'},
+ {id:'quiz',name:'أسئلة ذكاء',cat:'اونلاين',emoji:'🧠'},
+];
+let allGames=[];engines.forEach((e,idx)=>{for(let v=1;v<=10;v++){allGames.push({...e,ver:v,title:e.name+' '+(v>1?v:''),id2:idx*10+v});}});
+let curCat='الكل';
+function setCat(c){curCat=c;render();}
+function render(){let q=document.getElementById('search').value||'';let list=allGames.filter(g=>(curCat==='الكل'||g.cat===curCat)&&g.title.includes(q));document.getElementById('games').innerHTML=list.map(g=>`<div class="card" onclick="openGame('${g.id}','${g.title}')"><img src="https://picsum.photos/300/180?random=${g.id2}"><div style="font-size:30px">${g.emoji}</div><b>${g.title}</b><br><small>${g.cat} • حقيقي ✅</small><br><button>العب ▶</button></div>`).join('');}
+render();
+function closeModal(){document.getElementById('modal').style.display='none';}
+function openGame(type,title){document.getElementById('gTitle').innerText=title;document.getElementById('gScore').innerText='النقط: 0';document.getElementById('modal').style.display='flex';let a=document.getElementById('gArea');if(type==='memory')gameMemory(a);if(type==='xo')gameXO(a);if(type==='numbers')gameNumbers(a);if(type==='speed')gameSpeed(a);if(type==='luck')gameLuck(a);if(type==='snake')gameSnake(a);if(type==='flappy')gameFlappy(a);if(type==='color')gameColor(a);if(type==='dress')gameDress(a);if(type==='math')gameMath(a);if(type==='catch')gameCatch(a);if(type==='puzzle')gamePuzzle(a);if(type==='simon')gameSimon(a);if(type==='mole')gameMole(a);if(type==='quiz')gameQuiz(a);}
+function gameMemory(a){let em=['🍎','🍌','🍇','🚗','⚽','🎮','🐱','🐶'];let cards=[...em,...em].sort(()=>Math.random()-.5);let first=null,lock=false;a.innerHTML='<p>دوس على كارتين شبه بعض</p><div class="grid" id="mem"></div>';let g=document.getElementById('mem');cards.forEach(e=>{let d=document.createElement('div');d.className='cell';d.innerText='❓';d.onclick=()=>{if(lock||d.dataset.o)return;d.innerText=e;d.dataset.o=1;if(!first){first=d;return}if(first.innerText===e){addScore(20);first=null}else{lock=true;let f=first;first=null;setTimeout(()=>{d.innerText='❓';d.dataset.o='';f.innerText='❓';f.dataset.o='';lock=false},500)}};g.appendChild(d)});}
+function gameXO(a){let b=Array(9).fill('');a.innerHTML='<p>انت X</p><div class="grid" id="xo"></div>';let g=document.getElementById('xo');b.forEach((_,i)=>{let d=document.createElement('div');d.className='cell';d.onclick=()=>{if(b[i])return;b[i]='X';d.innerText='X';if(win(b,'X')){addScore(50);alert('كسبت 50 🪙');return}let e=b.map((v,idx)=>v?null:idx).filter(v=>v!==null);if(!e.length)return;let r=e[Math.floor(Math.random()*e.length)];b[r]='O';g.children[r].innerText='O';if(win(b,'O'))alert('الكمبيوتر كسب')};g.appendChild(d)});}
+function win(b,p){return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(x=>x.every(i=>b[i]===p));}
+function gameNumbers(a){let n=Math.floor(Math.random()*20)+1;a.innerHTML=`<p>خمن 1-20</p><input id="ni" type="number"><br><button onclick="window.guess(${n})">جرب</button><p id="hint"></p>`;window.guess=(t)=>{let v=+document.getElementById('ni').value;if(v===t){addScore(100);document.getElementById('hint').innerText='صح! 100 🪙'}else document.getElementById('hint').innerText=v<t?'أعلى ⬆️':'أقل ⬇️'}};}
+function gameSpeed(a){let t=10,c=0;a.innerHTML=`<p>دوس بسرعة!</p><h1 id="tl">10</h1><button id="sb">دوس 👆</button>`;let iv2=setInterval(()=>{t--;let el=document.getElementById('tl');if(!el){clearInterval(iv2);return}el.innerText=t;if(t<=0){clearInterval(iv2);addScore(c*5);alert(`كسبت ${c*5} 🪙`)}},1000);document.getElementById('sb').onclick=()=>{c++;document.getElementById('sb').innerText=`دست ${c}`}}
+function gameLuck(a){a.innerHTML=`<p>اختار صندوق</p><button style="font-size:35px" onclick="window.lp(0)">🎁</button><button style="font-size:35px" onclick="window.lp(1)">🎁</button><button style="font-size:35px" onclick="window.lp(2)">🎁</button><p id="lr"></p>`;window.lp=(i)=>{let w=Math.floor(Math.random()*3);if(i===w){addScore(80);document.getElementById('lr').innerText='مبروك 80 🪙'}else document.getElementById('lr').innerText='فاضي جرب تاني'};}
+function gameSnake(a){a.innerHTML=`<canvas id="sc" width="280" height="280"></canvas><br><button onclick="window.sd('up')">⬆️</button><br><button onclick="window.sd('left')">⬅️</button><button onclick="window.sd('down')">⬇️</button><button onclick="window.sd('right')">➡️</button><p id="ss">0</p>`;let cv=document.getElementById('sc'),ctx=cv.getContext('2d');let s=[{x:140,y:140}],d={x:20,y:0},f={x:100,y:100},sc=0;window.sd=(dir)=>{if(dir==='up')d={x:0,y:-20};if(dir==='down')d={x:0,y:20};if(dir==='left')d={x:-20,y:0};if(dir==='right')d={x:20,y:0}};let iv2=setInterval(()=>{if(document.getElementById('modal').style.display==='none'){clearInterval(iv2);return}let h={x:s[0].x+d.x,y:s[0].y+d.y};if(h.x<0||h.x>=280||h.y<0||h.y>=280){s=[{x:140,y:140}];sc=0}s.unshift(h);if(h.x===f.x&&h.y===f.y){sc+=10;f={x:Math.floor(Math.random()*14)*20,y:Math.floor(Math.random()*14)*20}}else s.pop();ctx.fillStyle='#111';ctx.fillRect(0,0,280,280);ctx.fillStyle='#facc15';ctx.fillRect(f.x,f.y,18,18);ctx.fillStyle='#22c55e';s.forEach(p=>ctx.fillRect(p.x,p.y,18,18));let el=document.getElementById('ss');if(el)el.innerText='النقط: '+sc;},160);}
+function gameFlappy(a){a.innerHTML=`<canvas id="fc" width="280" height="300"></canvas><br><button onclick="window.fly()">طير 🪽</button><p id="fs">0</p>`;let cv=document.getElementById('fc'),ctx=cv.getContext('2d');let y=140,vy=0,px=280,py=100,sc=0;window.fly=()=>vy=-7;let iv2=setInterval(()=>{if(document.getElementById('modal').style.display==='none'){clearInterval(iv2);return}vy+=0.4;y+=vy;px-=3;if(px<0){px=280;py=Math.random()*120+40;sc++}if(y>300||y<0){y=140;vy=0;sc=0;px=280}ctx.fillStyle='#87CEEB';ctx.fillRect(0,0,280,300);ctx.fillStyle='#22c55e';ctx.fillRect(px,0,35,py);ctx.fillRect(px,py+90,35,300);ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(70,y,14,0,7);ctx.fill();let el=document.getElementById('fs');if(el)el.innerText='النقط: '+sc;},30);}
+function gameColor(a){a.innerHTML=`<div><button onclick="window.cc='red'">🔴</button><button onclick="window.cc='blue'">🔵</button><button onclick="window.cc='green'">🟢</button><button onclick="window.cc='pink'">🌸</button><button onclick="window.cc='gold'">🟡</button></div><canvas id="pc" width="280" height="200" style="background:#fff;margin-top:8px"></canvas><br><button onclick="window.clearP()">مسح</button>`;window.cc='red';let cv=document.getElementById('pc'),ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,280,200);ctx.font='50px sans-serif';ctx.fillText('🐱 🌸 🦋',30,110);let paint=false;let draw=(e)=>{let r=cv.getBoundingClientRect();let x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;let y=(e.touches?e.touches[0].clientY:e.clientY)-r.top;ctx.fillStyle=window.cc;ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill()};cv.addEventListener('touchstart',e=>{paint=true;draw(e)});cv.addEventListener('touchmove',e=>{if(paint)draw(e)});cv.addEventListener('touchend',()=>paint=false);cv.addEventListener('mousedown',e=>{paint=true;draw(e)});cv.addEventListener('mousemove',e=>{if(paint)draw(e)});cv.addEventListener('mouseup',()=>paint=false);window.clearP=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,280,200);ctx.fillStyle='#000';ctx.font='50px sans-serif';ctx.fillText('🐱 🌸 🦋',30,110)};}
+function gameDress(a){a.innerHTML=`<div style="font-size:90px" id="doll">👧</div><p id="ot">كاجوال</p><button onclick="window.setD('👧')">👧</button><button onclick="window.setD('👩')">👩</button><button onclick="window.setD('👱‍♀️')">👱‍♀️</button><br><button onclick="window.setC('🌸 وردي','pink')">🌸 وردي</button><button onclick="window.setC('💙 أزرق','lightblue')">💙 أزرق</button><button onclick="window.setC('💜 بنفسجي','purple')">💜 بنفسجي</button><br><button onclick="window.setA('👑 تاج')">👑</button><button onclick="window.setA('🎀 فيونكة')">🎀</button>`;let hair='👧',dress='كاجوال',acc='';window.setD=(h)=>{hair=h;upd()};window.setC=(n,c)=>{dress=n;document.getElementById('doll').style.background=c;upd()};window.setA=(x)=>{acc=x;upd()};function upd(){document.getElementById('doll').innerText=hair;document.getElementById('ot').innerText=dress+' '+acc;addScore(5)}}
+function gameMath(a){let q1=Math.floor(Math.random()*10)+1,q2=Math.floor(Math.random()*10)+1,ans=q1+q2;a.innerHTML=`<h2>${q1} + ${q2} = ?</h2><input id="ma" type="number"><br><button onclick="window.checkM(${ans})">جاوب</button><p id="mr"></p>`;window.checkM=(t)=>{let v=+document.getElementById('ma').value;if(v===t){addScore(30);document.getElementById('mr').innerText='صح! 30 🪙';setTimeout(()=>openGame('math','مسابقة رياضيات'),700)}else document.getElementById('mr').innerText='غلط جرب تاني'};}
+function gameCatch(a){let sc=0;a.innerHTML=`<p>دوس على الجوهرة!</p><div style="height:120px;position:relative;background:#222;border-radius:12px"><div id="gem" style="position:absolute;font-size:35px;cursor:pointer">💎</div></div><p id="cs">0</p>`;let iv2=setInterval(()=>{if(document.getElementById('modal').style.display==='none'){clearInterval(iv2);return}let g=document.getElementById('gem');if(!g)return;g.style.left=Math.random()*200+'px';g.style.top=Math.random()*70+'px'},800);document.getElementById('gem').onclick=()=>{sc+=10;addScore(10);document.getElementById('cs').innerText='النقط: '+sc;};}
+function gamePuzzle(a){let nums=[1,2,3,4,5,6,7,8,''];let shuffled=[...nums].sort(()=>Math.random()-.5);a.innerHTML='<p>رتب الأرقام 1-8</p><div class="grid" id="pz" style="grid-template-columns:repeat(3,1fr)"></div>';let g=document.getElementById('pz');function draw(){g.innerHTML='';shuffled.forEach((n,i)=>{let d=document.createElement('div');d.className='cell';d.innerText=n;d.onclick=()=>{let empty=shuffled.indexOf('');let row=Math.floor(i/3),erow=Math.floor(empty/3),col=i%3,ecol=empty%3;if(Math.abs(row-erow)+Math.abs(col-ecol)===1){[shuffled[i],shuffled[empty]]=[shuffled[empty],shuffled[i]];draw();if(shuffled.join(',')==='1,2,3,4,5,6,7,8,'){addScore(100);alert('كسبت 100 🪙')}}};g.appendChild(d)})
